@@ -34,6 +34,11 @@ function isFloat(n: number): boolean {
   return Number(n) === n && n % 1 !== 0;
 }
 
+function lastTileIndex(zoom: Zoom, worlds = 1): number {
+  // Count the partial edge tile at fractional zoom before indexing from zero.
+  return Math.ceil(Math.pow(2, zoom) * worlds) - 1;
+}
+
 export class SphericalMercator {
   #size: number;
   #expansion: 1 | 2;
@@ -159,7 +164,7 @@ export class SphericalMercator {
   ): BBox {
     // Convert xyz into bbox with srs WGS84
     if (tmsStyle) {
-      y = Math.pow(2, zoom) - 1 - y;
+      y = lastTileIndex(zoom) - y;
     }
     // Use +y to make sure it's a number to avoid inadvertent concatenation.
     const ll: LonLat = [x * this.#size, (+y + 1) * this.#size]; // lower left
@@ -192,16 +197,17 @@ export class SphericalMercator {
       Math.floor(px_ur[1] / this.#size),
       Math.floor((px_ll[1] - 1) / this.#size),
     ];
+    const lastY = lastTileIndex(zoom);
     const bounds = {
       minX: Math.min.apply(Math, x) < 0 ? 0 : Math.min.apply(Math, x),
       minY: Math.min.apply(Math, y) < 0 ? 0 : Math.min.apply(Math, y),
-      maxX: Math.max.apply(Math, x),
-      maxY: Math.max.apply(Math, y),
+      maxX: Math.min(lastTileIndex(zoom, this.#expansion), Math.max(0, ...x)),
+      maxY: Math.min(lastY, Math.max(0, ...y)),
     };
     if (tmsStyle) {
       const tms = {
-        minY: Math.pow(2, zoom) - 1 - bounds.maxY,
-        maxY: Math.pow(2, zoom) - 1 - bounds.minY,
+        minY: lastY - bounds.maxY,
+        maxY: lastY - bounds.minY,
       };
       bounds.minY = tms.minY;
       bounds.maxY = tms.maxY;
