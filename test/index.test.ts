@@ -111,3 +111,10 @@ test('px', () => {
   assert.deepEqual(smAnti.px([400, 3], 4), [6599, 2014]);
   assert.deepEqual(smAnti.px([400, 3], 4), [6599, 2014]);
 });
+
+test('xyz keeps rounded edge pixels inside the tile grid', () => {
+  const edge = [179.999, -85.051, 180, -85.05];
+  assert.deepEqual(sm.xyz(edge, 1), { minX: 1, maxX: 1, minY: 1, maxY: 1 });
+  assert.deepEqual(sm.xyz(edge, 1, true), { minX: 1, maxX: 1, minY: 0, maxY: 0 });
+  assert.equal(smAnti.xyz([189, 0, 190, 1], 1).maxX, 2);
+});

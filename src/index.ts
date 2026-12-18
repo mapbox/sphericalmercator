@@ -192,16 +192,17 @@ export class SphericalMercator {
       Math.floor(px_ur[1] / this.#size),
       Math.floor((px_ll[1] - 1) / this.#size),
     ];
+    const tiles = Math.pow(2, zoom);
     const bounds = {
       minX: Math.min.apply(Math, x) < 0 ? 0 : Math.min.apply(Math, x),
       minY: Math.min.apply(Math, y) < 0 ? 0 : Math.min.apply(Math, y),
-      maxX: Math.max.apply(Math, x),
-      maxY: Math.max.apply(Math, y),
+      maxX: Math.min(tiles * this.#expansion - 1, Math.max(0, ...x)),
+      maxY: Math.min(tiles - 1, Math.max(0, ...y)),
     };
     if (tmsStyle) {
       const tms = {
-        minY: Math.pow(2, zoom) - 1 - bounds.maxY,
-        maxY: Math.pow(2, zoom) - 1 - bounds.minY,
+        minY: tiles - 1 - bounds.maxY,
+        maxY: tiles - 1 - bounds.minY,
       };
       bounds.minY = tms.minY;
       bounds.maxY = tms.maxY;
