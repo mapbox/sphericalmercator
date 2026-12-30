@@ -183,15 +183,18 @@ export class SphericalMercator {
     const ur: LonLat = [box[2], box[3]]; // upper right
     const px_ll = this.px(ll, zoom);
     const px_ur = this.px(ur, zoom);
-    // Y = 0 for XYZ is the top hence minY uses px_ur[1].
-    const x = [
-      Math.floor(px_ll[0] / this.#size),
-      Math.floor((px_ur[0] - 1) / this.#size),
-    ];
-    const y = [
-      Math.floor(px_ur[1] / this.#size),
-      Math.floor((px_ll[1] - 1) / this.#size),
-    ];
+    // At fractional zooms px() returns unrounded pixels. Remove only
+    // projection roundoff near a tile edge, measured against the world width.
+    const tolerance = isFloat(zoom) ? 16 * Number.EPSILON * 2 ** zoom : 0;
+    const tile = (pixel: number) => {
+      const value = pixel / this.#size;
+      const nearest = Math.round(value) || 0;
+      return Math.abs(value - nearest) <= tolerance ? nearest : value;
+    };
+    // East and south are exclusive. Subtracting a whole pixel here would
+    // discard overlaps smaller than a pixel.
+    const x = [Math.floor(tile(px_ll[0])), Math.ceil(tile(px_ur[0])) - 1];
+    const y = [Math.floor(tile(px_ur[1])), Math.ceil(tile(px_ll[1])) - 1];
     const bounds = {
       minX: Math.min.apply(Math, x) < 0 ? 0 : Math.min.apply(Math, x),
       minY: Math.min.apply(Math, y) < 0 ? 0 : Math.min.apply(Math, y),
