@@ -111,3 +111,39 @@ test('px', () => {
   assert.deepEqual(smAnti.px([400, 3], 4), [6599, 2014]);
   assert.deepEqual(smAnti.px([400, 3], 4), [6599, 2014]);
 });
+
+test('xyz covers subpixel overlaps at fractional zooms', () => {
+  for (const size of [256, 512]) {
+    const merc = new SphericalMercator({ size });
+    const zoom = 2.5;
+    const [west, north] = merc.ll([size - 8, size - 8], zoom);
+    const [east, south] = merc.ll([size + 0.25, size + 0.25], zoom);
+    assert.deepEqual(merc.xyz([west, south, east, north], zoom), {
+      minX: 0,
+      minY: 0,
+      maxX: 1,
+      maxY: 1,
+    });
+
+    // A box wholly inside the next tile must not include its predecessor.
+    const [left, top] = merc.ll([size + 0.125, size + 0.125], zoom);
+    assert.deepEqual(merc.xyz([left, south, east, top], zoom), {
+      minX: 1,
+      minY: 1,
+      maxX: 1,
+      maxY: 1,
+    });
+  }
+});
+
+test('xyz does not add neighbors to exact fractional-zoom tile bounds', () => {
+  const zoom = 4.5;
+  for (let i = 0; i < 22; i++) {
+    assert.deepEqual(sm.xyz(sm.bbox(i, i, zoom), zoom), {
+      minX: i,
+      minY: i,
+      maxX: i,
+      maxY: i,
+    });
+  }
+});
